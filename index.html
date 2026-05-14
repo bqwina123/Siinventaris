@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>SiInventaris</title>
+<style>
+body {
+    margin:0;
+    font-family: Arial;
+    background: linear-gradient(to right,#3b5bd6,#2b4ba0);
+}
+.container {
+    width:350px;
+    margin:100px auto;
+    background:#eee;
+    padding:30px;
+    border-radius:15px;
+    text-align:center;
+}
+input,button {
+    width:100%;
+    padding:10px;
+    margin:10px 0;
+}
+button {
+    background:#2b4ba0;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+.navbar {
+    background:#2b4ba0;
+    color:white;
+    padding:15px;
+    display:flex;
+    justify-content:space-between;
+}
+.menu a {
+    color:white;
+    margin:0 10px;
+    cursor:pointer;
+}
+.card {
+    background:#eee;
+    padding:20px;
+    border-radius:10px;
+    margin:10px;
+}
+.flex {
+    display:flex;
+}
+table {
+    width:100%;
+    border-collapse: collapse;
+    margin-top:20px;
+}
+th {
+    background:red;
+    color:white;
+    padding:10px;
+}
+td {
+    padding:10px;
+    border:1px solid #ccc;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="container">
+    <h2>📦 SIINVENTARIS</h2>
+    <p>Sistem Inventaris Modern</p>
+    <input type="email" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="app" style="display:none;">
+    <div class="navbar">
+        <b>📦 SiInventaris</b>
+        <div class="menu">
+            <a onclick="showPage('dashboard')">Dashboard</a>
+            <a onclick="showPage('masuk')">Barang Masuk</a>
+            <a onclick="showPage('keluar')">Barang Keluar</a>
+            <a onclick="logout()" style="background:red;padding:5px;border-radius:5px;">Logout</a>
+        </div>
+    </div>
+
+    <div id="dashboardPage" style="padding:20px;">
+        <h2>Dashboard SiInventaris</h2>
+
+        <div class="flex">
+            <div class="card">Total Produk<br><b id="totalProduk">0</b></div>
+            <div class="card">Total Stock<br><b id="totalStock">0</b></div>
+            <div class="card">Stock Menipis<br><b id="stockTipis">0</b></div>
+        </div>
+
+        <div class="card">
+            <h3>Tambah Barang</h3>
+            <input id="nama" placeholder="Nama Barang">
+            <input id="kategori" placeholder="Kategori">
+            <input id="stock" type="number" placeholder="Stock">
+            <button onclick="tambahBarang()">Tambah Barang</button>
+        </div>
+
+        <input id="search" placeholder="Cari barang / kategori" onkeyup="render()">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Nama</th>
+                    <th>Kategori</th>
+                    <th>Stock</th>
+                    <th>Qty</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabel"></tbody>
+        </table>
+    </div>
+
+    <div id="masukPage" style="display:none;padding:20px;">
+        <h2>📥 Riwayat Barang Masuk</h2>
+        <table>
+            <tr><th>No</th><th>Nama</th><th>Jumlah</th><th>Tanggal</th></tr>
+            <tbody id="tabelMasuk"></tbody>
+        </table>
+    </div>
+
+    <div id="keluarPage" style="display:none;padding:20px;">
+        <h2>📤 Riwayat Barang Keluar</h2>
+        <table>
+            <tr><th>No</th><th>Nama</th><th>Jumlah</th><th>Tanggal</th></tr>
+            <tbody id="tabelKeluar"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+
+let barang = JSON.parse(localStorage.getItem("barang")) || [];
+let masuk = JSON.parse(localStorage.getItem("masuk")) || [];
+let keluar = JSON.parse(localStorage.getItem("keluar")) || [];
+
+function login(){
+    let email = document.getElementById("email").value;
+    let pass = document.getElementById("password").value;
+
+    if(email==="admin@gmail.com" && pass==="12345"){
+        document.getElementById("loginPage").style.display="none";
+        document.getElementById("app").style.display="block";
+        render();
+    }else{
+        alert("Login salah!");
+    }
+}
+
+function logout(){
+    location.reload();
+}
+
+function showPage(p){
+    document.getElementById("dashboardPage").style.display="none";
+    document.getElementById("masukPage").style.display="none";
+    document.getElementById("keluarPage").style.display="none";
+
+    document.getElementById(p+"Page").style.display="block";
+    render();
+}
+
+function tambahBarang(){
+    let nama = document.getElementById("nama").value;
+    let kategori = document.getElementById("kategori").value;
+    let stock = parseInt(document.getElementById("stock").value);
+
+    barang.push({nama,kategori,stock});
+    save();
+    render();
+}
+
+function save(){
+    localStorage.setItem("barang",JSON.stringify(barang));
+    localStorage.setItem("masuk",JSON.stringify(masuk));
+    localStorage.setItem("keluar",JSON.stringify(keluar));
+}
+
+function render(){
+    let t = "";
+    let totalStock = 0;
+    let tipis = 0;
+
+    barang.forEach((b,i)=>{
+        totalStock += b.stock;
+        if(b.stock<=2) tipis++;
+
+        t+=`
+        <tr>
+            <td>${b.nama}</td>
+            <td>${b.kategori}</td>
+            <td>${b.stock}</td>
+            <td><input id="qty${i}" placeholder="Qty"></td>
+            <td>
+                <button onclick="barangMasuk(${i})">Masuk</button>
+                <button onclick="barangKeluar(${i})">Keluar</button>
+                <button onclick="edit(${i})">Edit</button>
+                <button onclick="hapus(${i})">Hapus</button>
+            </td>
+        </tr>`;
+    });
+
+    document.getElementById("tabel").innerHTML = t;
+    document.getElementById("totalProduk").innerText = barang.length;
+    document.getElementById("totalStock").innerText = totalStock;
+    document.getElementById("stockTipis").innerText = tipis;
+
+    renderMasuk();
+    renderKeluar();
+}
+
+function barangMasuk(i){
+    let qty = parseInt(document.getElementById("qty"+i).value);
+    barang[i].stock += qty;
+
+    masuk.push({
+        nama: barang[i].nama,
+        jumlah: qty,
+        tanggal: new Date().toLocaleString()
+    });
+
+    save(); render();
+}
+
+function barangKeluar(i){
+    let qty = parseInt(document.getElementById("qty"+i).value);
+    barang[i].stock -= qty;
+
+    keluar.push({
+        nama: barang[i].nama,
+        jumlah: qty,
+        tanggal: new Date().toLocaleString()
+    });
+
+    save(); render();
+}
+
+function edit(i){
+    let nama = prompt("Nama", barang[i].nama);
+    let kategori = prompt("Kategori", barang[i].kategori);
+    let stock = prompt("Stock", barang[i].stock);
+
+    barang[i]={nama,kategori,stock:parseInt(stock)};
+    save(); render();
+}
+
+function hapus(i){
+    barang.splice(i,1);
+    save(); render();
+}
+
+function renderMasuk(){
+    let t="";
+    masuk.forEach((m,i)=>{
+        t+=`<tr><td>${i+1}</td><td>${m.nama}</td><td>${m.jumlah}</td><td>${m.tanggal}</td></tr>`;
+    });
+    document.getElementById("tabelMasuk").innerHTML=t;
+}
+
+function renderKeluar(){
+    let t="";
+    keluar.forEach((k,i)=>{
+        t+=`<tr><td>${i+1}</td><td>${k.nama}</td><td>${k.jumlah}</td><td>${k.tanggal}</td></tr>`;
+    });
+    document.getElementById("tabelKeluar").innerHTML=t;
+}
+
+</script>
+
+</body>
+</html>
